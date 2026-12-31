@@ -64,6 +64,20 @@ return 80*dot.pha+10*tinh(dot)+10*thuong(dot)-40*le+(an?20:0)-10*b.length-60*Mat
 function nuoc(goc){const out=[];
 goc.forEach((h,r)=>h.forEach((v,i)=>{for(const d of [-1,1])for(let a=v[0]+d,z=v[1]+d;a>=1&&z<=W&&h.every((u,j)=>j==i||z<u[0]||a>u[1]);a+=d,z+=d){
 const b=chep(goc);b[r][i]=[a,z,...v.slice(2)];const dot=onDinh(b);out.push({r,v,to:[a,z],dot,b})}}));return out}
+// Hàng mới thu thập từ game ở nửa ván sau; hàng bạn nhập được học thêm
+const MAU_HANG=[[[2,3],[5,7],[8,8]],[[2,3],[5,7]],[[1,2],[3,3],[6,8]],[[2,2],[3,6],[8,8]],[[2,4],[5,6]],[[2,4],[6,7],[8,8]],[[2,4],[5,6]],[[1,2],[5,7],[8,8]],[[2,3],[4,6],[7,7]],[[2,3],[4,6]],[[1,1],[2,3],[4,4],[6,8]],[[1,2],[3,3],[5,7]],[[2,2],[3,6],[7,7]],[[1,2],[3,3],[6,8]],[[1,4],[6,6],[8,8]],[[2,3],[4,6]],[[2,5],[6,6],[8,8]],[[2,3],[4,6]],[[2,3],[4,4],[6,8]],[[4,4],[5,8]]];
+let hoc=[];try{hoc=JSON.parse(localStorage.getItem('gachHang'))||[]}catch(e){}
+function hocHang(h){const s=JSON.stringify([...h].sort((a,b)=>a[0]-b[0]).map(v=>v.slice(0,2)));if(hoc[hoc.length-1]!==s){hoc.push(s);hoc=hoc.slice(-200);try{localStorage.setItem('gachHang',JSON.stringify(hoc))}catch(e){}}}
+// sinh các chuỗi hàng giả định (cố định hạt giống để so các nước công bằng)
+function chuoi(so,sau){const kho=[...MAU_HANG,...hoc.map(x=>JSON.parse(x))];kho.push(...kho.map(h=>h.map(([a,z])=>[W+1-z,W+1-a])));
+let g=7;const ngau=()=>(g=g*48271%2147483647)/2147483647;
+return Array.from({length:so},()=>Array.from({length:sau},()=>kho[ngau()*kho.length|0]))}
+// chơi thử các hàng tương lai: trả về tỉ lệ sống sót và điểm thế bàn trung bình
+function thu(b0,ds){let song=0,tongDiem=0;for(const day of ds){let b=b0,an=0,buoc=0;
+for(const hang of day){let tot=null,dTot=-1e9;for(const y of nuoc(b)){y.b.unshift(chep([hang])[0]);const d2=onDinh(y.b);if(y.b.length>=H)continue;const dot=[...y.dot,...d2];dot.pha=y.dot.pha+d2.pha;const v=diem(y.b,dot);if(v>dTot){dTot=v;tot={b:y.b,an:tinh(dot)}}}
+if(!tot)break;b=tot.b;an+=tot.an;buoc++}
+if(buoc==day.length){song++;tongDiem+=diem(b,[])+5*an}else tongDiem+=-1000+200*buoc}
+return{song:song/ds.length,diem:tongDiem/ds.length}}
 function giai(){const goc=chep(ban);while(goc.length&&!goc[goc.length-1].length)goc.pop();const out=[];
 for(const x of nuoc(goc)){x.cu=x.dot.no;x.hm=false;
 if(moi.length){x.b.unshift(chep([moi])[0]);const sauDay=onDinh(x.b);x.hm=sauDay.no;x.dot.push(...sauDay);x.dot.pha+=sauDay.pha}
@@ -71,13 +85,17 @@ if(x.b.length>=H)continue;
 x.an=tong_an(x.dot);x.sau=nuoc(x.b);x.diem=tinh(x.dot);x.d=diem(x.b,x.dot)+3*comboMax(x.sau)+20*Math.max(0,...x.sau.filter(n=>n.b.length<H).map(n=>n.dot.pha))+10*Math.max(0,...x.sau.filter(n=>n.b.length<H).map(n=>tinh(n.dot)));out.push(x)}
 // vừa có nước làm đầy hàng cũ dưới cùng, vừa có nước làm đầy hàng mới: nổ hàng cũ trước
 const tranh=out.some(x=>x.cu)&&out.some(x=>x.hm),uu=x=>tranh&&x.cu?(x.hm?2:1):0;
-return out.sort((x,y)=>uu(y)-uu(x)||y.d-x.d).slice(0,3)}
+out.sort((x,y)=>uu(y)-uu(x)||y.d-x.d);
+// chỉ chơi thử 8 nước khá nhất
+const ds=chuoi(30,3),chonLoc=out.slice(0,8);
+for(const x of chonLoc){const t=thu(x.b,ds);x.song=t.song;x.tong=Math.round(x.d+t.diem)}
+return chonLoc.sort((x,y)=>uu(y)-uu(x)||y.song-x.song||y.tong-x.tong).slice(0,3)}
 function gach(el,v,r,n,cls){const k=document.createElement('div');k.className='k '+(cls||'');k.style.cssText=`left:${(v[0]-1)*12.5}%;width:${(v[1]-v[0]+1)*12.5}%;top:${r*100/n}%;height:${100/n}%;background:${v[2]?`linear-gradient(90deg,#f2708f,#f59b6c,#f4cd6a,#79cf9b,#5cc3d4,#6f98ee,#a983e0)`:MAU[(v[0]*3+v[1]+r)%6]}`;el.append(k)}
 function ve(){for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id);el.innerHTML='';for(let i=0;i<n*W;i++){const c=document.createElement('div');c.className='c'+((Math.floor(i/W)+i)%2?' d':'');el.append(c)}}
 const m=kq[chon];ban.forEach((h,r)=>h.forEach(v=>gach($('ban'),v,H-1-r,H,m&&m.r==r&&m.v[0]==v[0]?'from':'')));
 if(m)gach($('ban'),m.to,H-1-m.r,H,'to');moi.forEach(v=>gach($('moi'),v,0,1));
 if(keo)gach($(keo.id),[Math.min(keo.a,keo.z),Math.max(keo.a,keo.z)],keo.hang,keo.n);
-$('kq').innerHTML='';kq.forEach((x,i)=>{const t=v=>v[0]==v[1]?v[0]:v.join('-'),bt=document.createElement('button');bt.textContent=`Hàng ${x.r+1}: ô ${t(x.v)} → ${t(x.to)}, ăn ${x.an}${x.cu?' (nổ hàng đáy)':''}${x.dot.pha?', cuốn thêm '+x.dot.pha+' viên':''}, cao ${x.b.length}. Đánh giá ${x.d}`;bt.className=i==chon?'on':'';bt.onclick=()=>{chon=i;ve()};$('kq').append(bt)});
+$('kq').innerHTML='';kq.forEach((x,i)=>{const t=v=>v[0]==v[1]?v[0]:v.join('-'),bt=document.createElement('button');bt.textContent=`Hàng ${x.r+1}: ô ${t(x.v)} → ${t(x.to)}, ăn ${x.an}${x.cu?' (nổ hàng đáy)':''}${x.dot.pha?', cuốn thêm '+x.dot.pha+' viên':''}, cao ${x.b.length}, trụ 3 lượt ${Math.round(x.song*100)}%`;bt.className=i==chon?'on':'';bt.onclick=()=>{chon=i;ve()};$('kq').append(bt)});
 $('di').disabled=!m;if(m){$('di').onclick=()=>{luu();tong+=m.diem;ban=m.b;moi=[];kq=[];chon=-1;$('tb').textContent='Kiểm tra bàn khớp với game, rồi vuốt hàng mới.';xong()}}}
 function luu(){ls.push(JSON.stringify([ban,moi,tong]))}
 function xong(){try{localStorage.setItem('gach',JSON.stringify({ban,moi,tong}))}catch(e){}ve()}
@@ -93,8 +111,8 @@ function datXoa(x){boGach=x;$('bo').textContent='Xóa gạch: '+(x?'bật':'tắ
 $('bo').onclick=()=>{datNhieu(false);datXoa(!boGach)};
 function datNhieu(x){nhieu=x;$('nhieu').textContent='Đổi thành gạch 7 màu: '+(x?'bật':'tắt');$('nhieu').setAttribute('aria-pressed',x)}
 $('nhieu').onclick=()=>{datXoa(false);datNhieu(!nhieu)};
-$('tim').onclick=()=>{kq=giai();chon=kq.length?0:-1;$('tb').textContent=kq.length?(moi.length?'':'Chưa nhập hàng mới nên kết quả chỉ là ước lượng.'):'Không có nước nào tránh được thua. Hãy kiểm tra lại bàn.';ve()};
-$('lui').onclick=()=>{if(!ls.length)return;[ban,moi,tong]=JSON.parse(ls.pop());kq=[];chon=-1;xong()};
+$('tim').onclick=()=>{if(moi.length)hocHang(moi);kq=giai();chon=kq.length?0:-1;$('tb').textContent=kq.length?(moi.length?'':'Chưa nhập hàng mới nên kết quả chỉ là ước lượng.'):'Không có nước nào tránh được thua. Hãy kiểm tra lại bàn.';ve()};
+$('lui').onclick=()=>{if(!ls.length)return;$('tb').textContent='';[ban,moi,tong]=JSON.parse(ls.pop());kq=[];chon=-1;xong()};
 $('xoa').onclick=()=>{luu();ban=[];moi=[];tong=0;kq=[];chon=-1;xong()};
 ve();
 </script></body></html>
