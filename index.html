@@ -16,13 +16,22 @@ button{font:inherit;color:inherit;background:var(--a);border:0;border-radius:8px
 button.m{background:var(--hi);color:#1d1400;font-weight:700}
 #kq button{display:block;width:100%;text-align:left}#kq button.on{outline:3px solid var(--hi)}
 html,body{height:100%}
-main{height:100%;display:flex;flex-direction:column;gap:5px;padding:6px 8px}
-p{margin:0}.top,.row{display:flex;gap:4px;align-items:center}h1{font-size:16px;margin:0;flex:1}
-.row button{flex:1 1 auto;margin:0;padding:7px 4px;font-size:12.5px}button:disabled{opacity:.4;cursor:default}
-.san{flex:1;max-height:calc((min(100vw,400px) - 16px)*11/8 + 20px);min-height:200px;container-type:size;display:flex;justify-content:center}
-.khung{width:min(100cqw,calc((100cqh - 20px)*8/11))}.khung p{font-size:11px;line-height:14px;margin:3px 0}
-#tb{font-size:12px;line-height:15px;min-height:15px}
-#kq{height:94px;flex:none}#kq button{margin:0 0 3px;padding:0 8px;height:28px;font-size:12px;white-space:nowrap;overflow:hidden}
+:root{height:100vh;height:100dvh}
+:root{--u:clamp(12px,min(2.1vh,4vw),22px)}
+body{font-size:var(--u)}
+main{height:100%;max-width:800px;display:flex;flex-direction:column;gap:.35em;padding:.4em .5em}
+p{margin:0}.top,.row{display:flex;gap:.3em;align-items:center}h1{font-size:1.1em;margin:0;flex:1}
+.row{flex-wrap:wrap}.row button{flex:1 1 auto;margin:0;padding:.55em .3em;font-size:.85em}button:disabled{opacity:.4;cursor:default}
+.san{flex:1;min-height:200px;container-type:size;display:flex;justify-content:center;align-items:center}
+.khung{width:min(100cqw,calc((100cqh - 1em - 8px)*8/11))}.khung p{font-size:.75em;line-height:1.3;margin:3px 0}
+#tb{font-size:.82em;line-height:1.25;min-height:1.25em}
+#kq{height:6.2em;flex:none}#kq button{margin:0 0 .2em;padding:0 .6em;height:2.2em;font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(orientation:landscape){
+:root{--u:clamp(12px,min(2.6vh,1.7vw),22px)}
+main{max-width:none;display:grid;grid-template-columns:minmax(0,calc((100vh - 2em)*8/11)) minmax(0,26em);grid-template-rows:repeat(5,auto) 1fr;justify-content:center;column-gap:1em}
+main>*{grid-column:2;min-width:0}
+main>.san{grid-column:1;grid-row:1/-1;min-height:0}
+}
 </style></head><body><main>
 <div class="top"><h1>Giải xếp gạch trượt</h1><p id="diem"></p></div>
 <div class="row"><button id="nhieu" aria-pressed="false">Đổi thành gạch 7 màu: tắt</button><button id="bo" aria-pressed="false">Xóa gạch: tắt</button></div>
