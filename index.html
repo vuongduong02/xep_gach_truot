@@ -65,7 +65,7 @@ x.an=tong_an(x.dot);const sau=Math.max(0,...nuoc(x.b).filter(n=>n.b.length<H).ma
 x.diem=tinh(x.dot);x.d=diem(x.b,x.dot)+6*sau;out.push(x)}
 return out.sort((x,y)=>y.d-x.d).slice(0,3)}
 function gach(el,v,r,n,cls){const k=document.createElement('div');k.className='k '+(cls||'');k.style.cssText=`left:${(v[0]-1)*12.5}%;width:${(v[1]-v[0]+1)*12.5}%;top:${r*100/n}%;height:${100/n}%;background:${v[2]?`linear-gradient(90deg,red,orange,yellow,green,cyan,blue,violet)`:MAU[(v[0]*3+v[1]+r)%6]}`;el.append(k)}
-function ve(){$('diem').textContent=`Streak nước vừa đi: ${chuoi}.`;for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id);el.innerHTML='';for(let i=0;i<n*W;i++){const c=document.createElement('div');c.className='c'+((Math.floor(i/W)+i)%2?' d':'');el.append(c)}}
+function ve(){$('diem').textContent=`Streak: ${chuoi}.`;for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id);el.innerHTML='';for(let i=0;i<n*W;i++){const c=document.createElement('div');c.className='c'+((Math.floor(i/W)+i)%2?' d':'');el.append(c)}}
 const m=kq[chon];ban.forEach((h,r)=>h.forEach(v=>gach($('ban'),v,H-1-r,H,m&&m.r==r&&m.v[0]==v[0]?'from':'')));
 if(m)gach($('ban'),m.to,H-1-m.r,H,'to');moi.forEach(v=>gach($('moi'),v,0,1));
 if(keo)gach($(keo.id),[Math.min(keo.a,keo.z),Math.max(keo.a,keo.z)],keo.hang,keo.n);
