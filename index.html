@@ -51,17 +51,21 @@ const no=new Set();b.forEach((h,r)=>{if(day[r])for(const [x,y,m] of h)if(m)for(c
 const con=b.map(h=>h.filter(u=>!no.has(u))).filter((h,i)=>!day[i]&&h.length);b.length=0;b.push(...con);if(!n)return dot;dot.push(n)}}
 // combo: nhiều hàng nổ cùng lúc (1 hàng 8 điểm, mỗi hàng thêm +2 so với hàng trước)
 const tong_an=dot=>dot.reduce((s,n)=>s+n,0),tinh=dot=>dot.reduce((s,n)=>s+8*n+n*(n-1),0);
-function diem(b,dot){const an=tong_an(dot);const o=b.map(h=>new Set(h.flatMap(([x,y])=>Array.from({length:y-x+1},(_,i)=>x+i))));let che=0;
+const thuong=dot=>dot.reduce((s,n)=>s+(n>1?tinh([n]):0),0);
+const comboMax=ds=>ds.reduce((m,n)=>n.b.length<H?Math.max(m,thuong(n.dot)):m,0);
+// ưu tiên combo: bàn còn thấp thì trừ điểm nước chỉ ăn 1 hàng, thưởng thế bàn dựng được combo
+function diem(b,dot){const an=tong_an(dot),o=b.map(h=>new Set(h.flatMap(([x,y])=>Array.from({length:y-x+1},(_,i)=>x+i))));let che=0;
 for(let r=0;r<b.length;r++)for(let c=1;c<=W;c++)if(!o[r].has(c)&&o.slice(r+1).some(t=>t.has(c)))che++;
-return 10*tinh(dot)+20*Math.max(0,an-1)+(an?20:0)-10*b.length-60*Math.max(0,b.length-6)-3*che+2*o.filter(t=>t.size>=W-2).length}
+const le=b.length<6?dot.filter(n=>n==1).length:0;
+return 10*tinh(dot)+10*thuong(dot)-40*le+(an?20:0)-10*b.length-60*Math.max(0,b.length-6)-3*che+2*o.filter(t=>t.size>=W-2).length}
 function nuoc(goc){const out=[];
 goc.forEach((h,r)=>h.forEach((v,i)=>{for(const d of [-1,1])for(let a=v[0]+d,z=v[1]+d;a>=1&&z<=W&&h.every((u,j)=>j==i||z<u[0]||a>u[1]);a+=d,z+=d){
 const b=chep(goc);b[r][i]=[a,z,...v.slice(2)];const dot=onDinh(b);out.push({r,v,to:[a,z],dot,b})}}));return out}
 function giai(){const goc=chep(ban);while(goc.length&&!goc[goc.length-1].length)goc.pop();const out=[];
 for(const x of nuoc(goc)){if(moi.length){x.b.unshift(chep([moi])[0]);x.dot.push(...onDinh(x.b))}
 if(x.b.length>=H)continue;
-x.an=tong_an(x.dot);const sau=Math.max(0,...nuoc(x.b).filter(n=>n.b.length<H).map(n=>tinh(n.dot)+2*Math.max(0,tong_an(n.dot)-1)));
-x.diem=tinh(x.dot);x.d=diem(x.b,x.dot)+6*sau;out.push(x)}
+x.an=tong_an(x.dot);x.sau=nuoc(x.b);x.diem=tinh(x.dot);x.d=diem(x.b,x.dot)+3*comboMax(x.sau)+10*Math.max(0,...x.sau.filter(n=>n.b.length<H).map(n=>tinh(n.dot)));out.push(x)}
+out.sort((x,y)=>y.d-x.d);
 return out.sort((x,y)=>y.d-x.d).slice(0,3)}
 function gach(el,v,r,n,cls){const k=document.createElement('div');k.className='k '+(cls||'');k.style.cssText=`left:${(v[0]-1)*12.5}%;width:${(v[1]-v[0]+1)*12.5}%;top:${r*100/n}%;height:${100/n}%;background:${v[2]?`linear-gradient(90deg,red,orange,yellow,green,cyan,blue,violet)`:MAU[(v[0]*3+v[1]+r)%6]}`;el.append(k)}
 function ve(){for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id);el.innerHTML='';for(let i=0;i<n*W;i++){const c=document.createElement('div');c.className='c'+((Math.floor(i/W)+i)%2?' d':'');el.append(c)}}
