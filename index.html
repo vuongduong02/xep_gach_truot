@@ -17,46 +17,61 @@ button.m{background:var(--hi);color:#1d1400;font-weight:700}
 #kq button{display:block;width:100%;text-align:left}#kq button.on{outline:3px solid var(--hi)}
 </style></head><body><main>
 <h1>Giải xếp gạch trượt</h1>
-<p>Vuốt ngang để đặt gạch (1–4 ô), chạm vào gạch để xóa.</p>
+<p>Vuốt ngang để đặt gạch (1–4 ô), muốn xóa hoặc đổi một viên sang 7 màu, bật nút tương ứng rồi chạm vào viên đó.</p>
+<button id="nhieu" aria-pressed="false">Đổi thành gạch 7 màu: tắt</button><button id="bo" aria-pressed="false">Xóa gạch: tắt</button>
 <div class="g" id="ban"></div>
 <p>Hàng mới sắp lên (thanh vàng)</p>
 <div class="g" id="moi"></div>
 <button class="m" id="tim">Tìm nước đi</button><button id="lui">Hoàn tác</button><button id="xoa">Xóa hết</button>
-<p id="tb" aria-live="polite"></p><div id="kq"></div>
+<p id="diem"></p><p id="tb" aria-live="polite"></p><div id="kq"></div>
 </main><script>
 const W=8,H=10,$=id=>document.getElementById(id),MAU=['#e8364a','#e83ad0','#18b4e8','#35c32a','#f0a21c','#9b55e6'];
-let ban=[],moi=[],ls=[],kq=[],chon=-1,keo=null;
-try{const s=JSON.parse(localStorage.getItem('gach'));if(s){ban=s.ban;moi=s.moi}}catch(e){}
+let ban=[],moi=[],ls=[],kq=[],chon=-1,keo=null,nhieu=false,boGach=false,chuoi=0,tong=0;
+try{const s=JSON.parse(localStorage.getItem('gach'));if(s){ban=s.ban;moi=s.moi;chuoi=s.chuoi||0;tong=s.tong||0}}catch(e){}
 const chep=b=>b.map(h=>h.map(v=>[...v]));
 const trong=(h,a,b)=>h.every(([x,y])=>b<x||a>y);
 function onDinh(b){let an=0;for(;;){let doi=true;while(doi){doi=false;for(let r=1;r<b.length;r++)for(const v of [...b[r]])if(trong(b[r-1],...v)){b[r].splice(b[r].indexOf(v),1);b[r-1].push(v);doi=true}}
-const day=b.map(h=>h.reduce((s,[x,y])=>s+y-x+1,0)==W),n=day.filter(Boolean).length,con=b.filter((h,i)=>!day[i]&&h.length);b.length=0;b.push(...con);if(!n)return an;an+=n}}
-function diem(b,an){const o=b.map(h=>new Set(h.flatMap(([x,y])=>Array.from({length:y-x+1},(_,i)=>x+i))));let che=0;
-for(let r=0;r<b.length;r++)for(let c=1;c<=W;c++)if(!o[r].has(c)&&o.slice(r+1).some(s=>s.has(c)))che++;
-return 100*an-10*b.length-3*che+2*o.filter(s=>s.size>=W-2).length}
-function giai(){const goc=chep(ban);while(goc.length&&!goc[goc.length-1].length)goc.pop();const out=[];
+const day=b.map(h=>h.reduce((s,[x,y])=>s+y-x+1,0)==W),n=day.filter(Boolean).length;
+// gạch nhiều màu trong hàng đầy: xóa cả viên chạm vào nó ở hàng trên và dưới
+const no=new Set();b.forEach((h,r)=>{if(day[r])for(const [x,y,m] of h)if(m)for(const k of [r-1,r+1])for(const u of b[k]||[])if(u[0]<=y&&u[1]>=x)no.add(u)});
+const con=b.map(h=>h.filter(u=>!no.has(u))).filter((h,i)=>!day[i]&&h.length);b.length=0;b.push(...con);if(!n)return an;an+=n}}
+// 1 hàng 8 điểm, mỗi hàng combo thêm +2 so với hàng trước, mỗi lượt streak thêm +2
+function tinh(an,s){return an?8*an+an*(an-1)+2*s:0}
+function diem(b,an,s){const o=b.map(h=>new Set(h.flatMap(([x,y])=>Array.from({length:y-x+1},(_,i)=>x+i))));let che=0;
+for(let r=0;r<b.length;r++)for(let c=1;c<=W;c++)if(!o[r].has(c)&&o.slice(r+1).some(t=>t.has(c)))che++;
+return 10*tinh(an,s)+20*Math.max(0,an-1)+(an?20:0)-10*b.length-60*Math.max(0,b.length-6)-3*che+2*o.filter(t=>t.size>=W-2).length}
+function nuoc(goc){const out=[];
 goc.forEach((h,r)=>h.forEach((v,i)=>{for(const d of [-1,1])for(let a=v[0]+d,z=v[1]+d;a>=1&&z<=W&&h.every((u,j)=>j==i||z<u[0]||a>u[1]);a+=d,z+=d){
-const b=chep(goc);b[r][i]=[a,z];let an=onDinh(b);if(moi.length){b.unshift(chep([moi])[0]);an+=onDinh(b)}
-if(b.length<H)out.push({r,v,to:[a,z],an,b,d:diem(b,an)})}}));return out.sort((x,y)=>y.d-x.d).slice(0,3)}
-function gach(el,v,r,n,cls){const k=document.createElement('div');k.className='k '+(cls||'');k.style.cssText=`left:${(v[0]-1)*12.5}%;width:${(v[1]-v[0]+1)*12.5}%;top:${r*100/n}%;height:${100/n}%;background:${MAU[(v[0]*3+v[1]+r)%6]}`;el.append(k)}
-function ve(){for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id);el.innerHTML='';for(let i=0;i<n*W;i++){const c=document.createElement('div');c.className='c'+((Math.floor(i/W)+i)%2?' d':'');el.append(c)}}
+const b=chep(goc);b[r][i]=[a,z,...v.slice(2)];const an=onDinh(b);out.push({r,v,to:[a,z],an,b})}}));return out}
+function giai(){const goc=chep(ban);while(goc.length&&!goc[goc.length-1].length)goc.pop();const out=[];
+for(const x of nuoc(goc)){if(moi.length){x.b.unshift(chep([moi])[0]);x.an+=onDinh(x.b)}
+if(x.b.length>=H)continue;
+const s2=x.an?chuoi+1:0,sau=Math.max(0,...nuoc(x.b).filter(n=>n.b.length<H).map(n=>tinh(n.an,s2)+2*Math.max(0,n.an-1)));
+x.diem=tinh(x.an,chuoi);x.d=diem(x.b,x.an,chuoi)+6*sau;out.push(x)}
+return out.sort((x,y)=>y.d-x.d).slice(0,3)}
+function gach(el,v,r,n,cls){const k=document.createElement('div');k.className='k '+(cls||'');k.style.cssText=`left:${(v[0]-1)*12.5}%;width:${(v[1]-v[0]+1)*12.5}%;top:${r*100/n}%;height:${100/n}%;background:${v[2]?`linear-gradient(90deg,red,orange,yellow,green,cyan,blue,violet)`:MAU[(v[0]*3+v[1]+r)%6]}`;el.append(k)}
+function ve(){$('diem').textContent=`Streak: ${chuoi} lượt.`;for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id);el.innerHTML='';for(let i=0;i<n*W;i++){const c=document.createElement('div');c.className='c'+((Math.floor(i/W)+i)%2?' d':'');el.append(c)}}
 const m=kq[chon];ban.forEach((h,r)=>h.forEach(v=>gach($('ban'),v,H-1-r,H,m&&m.r==r&&m.v[0]==v[0]?'from':'')));
 if(m)gach($('ban'),m.to,H-1-m.r,H,'to');moi.forEach(v=>gach($('moi'),v,0,1));
 if(keo)gach($(keo.id),[Math.min(keo.a,keo.z),Math.max(keo.a,keo.z)],keo.hang,keo.n);
-$('kq').innerHTML='';kq.forEach((x,i)=>{const t=v=>v[0]==v[1]?v[0]:v.join('-'),bt=document.createElement('button');bt.textContent=`Hàng ${x.r+1} từ đáy: ô ${t(x.v)} sang ô ${t(x.to)}. Ăn ${x.an} hàng, còn cao ${x.b.length}. Điểm đánh giá ${x.d}`;bt.className=i==chon?'on':'';bt.onclick=()=>{chon=i;ve()};$('kq').append(bt)});
-if(m){const bt=document.createElement('button');bt.className='m';bt.textContent='Tôi đã đi nước này';bt.onclick=()=>{luu();ban=m.b;moi=[];kq=[];chon=-1;$('tb').textContent='Kiểm tra bàn khớp với game, rồi vuốt hàng mới.';xong()};$('kq').append(bt)}}
-function luu(){ls.push(JSON.stringify([ban,moi]))}
-function xong(){try{localStorage.setItem('gach',JSON.stringify({ban,moi}))}catch(e){}ve()}
+$('kq').innerHTML='';kq.forEach((x,i)=>{const t=v=>v[0]==v[1]?v[0]:v.join('-'),bt=document.createElement('button');bt.textContent=`Hàng ${x.r+1} từ đáy: ô ${t(x.v)} sang ô ${t(x.to)}. Ăn ${x.an} hàng, còn cao ${x.b.length}`;bt.className=i==chon?'on':'';bt.onclick=()=>{chon=i;ve()};$('kq').append(bt)});
+if(m){const bt=document.createElement('button');bt.className='m';bt.textContent='Tôi đã đi nước này';bt.onclick=()=>{luu();tong+=m.diem;chuoi=m.an?chuoi+1:0;ban=m.b;moi=[];kq=[];chon=-1;$('tb').textContent='Kiểm tra bàn khớp với game, rồi vuốt hàng mới.';xong()};$('kq').append(bt)}}
+function luu(){ls.push(JSON.stringify([ban,moi,chuoi,tong]))}
+function xong(){try{localStorage.setItem('gach',JSON.stringify({ban,moi,chuoi,tong}))}catch(e){}ve()}
 function o(el,e,n){const q=el.getBoundingClientRect(),kep=(x,m)=>Math.max(0,Math.min(m-1,Math.floor(x)));return[kep((e.clientX-q.left)/q.width*W,W)+1,kep((e.clientY-q.top)/q.height*n,n)]}
 for(const [id,n] of [['ban',H],['moi',1]]){const el=$(id),hangCua=y=>id=='moi'?moi:(ban[H-1-y]||[]);
 el.onpointerdown=e=>{const[c,y]=o(el,e,n),h=hangCua(y),i=h.findIndex(v=>c>=v[0]&&c<=v[1]);kq=[];chon=-1;$('tb').textContent='';
-if(i>=0){luu();h.splice(i,1);xong()}else{el.setPointerCapture(e.pointerId);keo={id,n,a:c,z:c,hang:y};ve()}};
+if(i>=0){if(nhieu){luu();const[x,z,m]=h[i];h[i]=m?[x,z]:[x,z,1];datNhieu(false);xong()}else if(boGach){luu();h.splice(i,1);xong()}else ve()}else{el.setPointerCapture(e.pointerId);keo={id,n,a:c,z:c,hang:y};ve()}};
 el.onpointermove=e=>{if(keo&&keo.id==id){let c=o(el,e,n)[0];c=Math.max(keo.a-3,Math.min(keo.a+3,c));if(c!=keo.z){keo.z=c;ve()}}};
 el.onpointerup=()=>{if(!keo)return;const a=Math.min(keo.a,keo.z),z=Math.max(keo.a,keo.z),y=keo.hang;keo=null;
 if(trong(hangCua(y),a,z)){luu();if(id=='moi')moi.push([a,z]);else{const r=H-1-y;while(ban.length<=r)ban.push([]);ban[r].push([a,z])}}xong()};
 el.onpointercancel=()=>{keo=null;ve()}}
+function datXoa(x){boGach=x;$('bo').textContent='Xóa gạch: '+(x?'bật':'tắt');$('bo').setAttribute('aria-pressed',x)}
+$('bo').onclick=()=>{datNhieu(false);datXoa(!boGach)};
+function datNhieu(x){nhieu=x;$('nhieu').textContent='Đổi thành gạch 7 màu: '+(x?'bật':'tắt');$('nhieu').setAttribute('aria-pressed',x)}
+$('nhieu').onclick=()=>{datXoa(false);datNhieu(!nhieu)};
 $('tim').onclick=()=>{kq=giai();chon=kq.length?0:-1;$('tb').textContent=kq.length?(moi.length?'':'Chưa nhập hàng mới nên kết quả chỉ là ước lượng.'):'Không có nước nào tránh được thua. Hãy kiểm tra lại bàn.';ve()};
-$('lui').onclick=()=>{if(!ls.length)return;[ban,moi]=JSON.parse(ls.pop());kq=[];chon=-1;xong()};
-$('xoa').onclick=()=>{luu();ban=[];moi=[];kq=[];chon=-1;xong()};
+$('lui').onclick=()=>{if(!ls.length)return;[ban,moi,chuoi,tong]=JSON.parse(ls.pop());kq=[];chon=-1;xong()};
+$('xoa').onclick=()=>{luu();ban=[];moi=[];chuoi=0;tong=0;kq=[];chon=-1;xong()};
 ve();
 </script></body></html>
